@@ -1,6 +1,7 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from hashlib import sha256
 from urllib.parse import quote
 
 import requests
@@ -25,7 +26,7 @@ def get_json(url, params, provider):
 
 
 def geocode(query, key):
-    cache_key = f"place:{query.casefold()}"
+    cache_key = "place:" + sha256(query.casefold().encode()).hexdigest()
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
@@ -137,7 +138,8 @@ def live_weather(positions, departure, last_eta):
     end_date = (max(departure + timedelta(hours=48), last_eta) + timedelta(hours=1)).date().isoformat()
 
     def key(point):
-        return f"forecast:{start_date}:{end_date}:{point}"
+        longitude, latitude = point
+        return f"forecast:{start_date}:{end_date}:{longitude:.2f}:{latitude:.2f}"
 
     existing = cache.get_many([key(point) for point in points])
     series = {point: existing[key(point)] for point in points if key(point) in existing}

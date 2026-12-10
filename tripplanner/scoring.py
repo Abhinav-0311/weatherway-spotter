@@ -56,7 +56,8 @@ def classify(weather, load):
         wind_level, wind_reason = 3, "Wind and load"
     rain_level = sum((rain >= 0.10, rain >= 0.25, rain >= 0.50, rain > 1.00))
     snow_level = sum((snow >= 0.5, snow >= 1.0, snow >= 2.0, snow > 3.0))
-    return max(((wind_level, wind_reason), (rain_level, "Rain"), (snow_level, "Snow")), key=lambda pair: pair[0])
+    level, reason = max(((wind_level, wind_reason), (rain_level, "Rain"), (snow_level, "Snow")), key=lambda pair: pair[0])
+    return level, reason if level else "Within low-risk thresholds"
 
 
 def score_route(route, route_id, samples, departure, load, weather_at):
