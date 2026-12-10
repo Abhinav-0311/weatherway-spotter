@@ -215,11 +215,13 @@ function App() {
 
         <section className="map-panel" aria-label="Trip map and hourly forecast">
           <RouteMap plan={plan} selected={selected} hour={hour} showHeat={showHeat} pointIndex={pointIndex} theme={theme} onRoute={selectRoute} onPoint={setPointIndex} />
-          <div className="map-caption">
-            <div className="map-caption-icon"><MapPin size={17} /></div>
-            <div><span>Trip corridor</span><strong>{plan ? <>{plan.origin} <ArrowRight size={13} /> {plan.destination}</> : 'Choose a trip'}</strong></div>
+          <div className="map-context">
+            <div className="map-caption">
+              <div className="map-caption-icon"><MapPin size={17} /></div>
+              <div><span>Trip corridor</span><strong>{plan ? <>{plan.origin} <ArrowRight size={13} /> {plan.destination}</> : 'Choose a trip'}</strong></div>
+            </div>
+            {plan?.demo && <div className="example-note"><FlaskConical size={13} /> Simulated routes and weather</div>}
           </div>
-          {plan?.demo && <div className="example-note"><FlaskConical size={13} /> Simulated routes and weather</div>}
 
           {point && route && <section className="point-card" aria-label="Selected checkpoint" aria-live="polite">
             <div className="point-heading"><div><span>{route.name} · Mile {point.mile}</span><h3>{timeLabel(point.eta, zone)}</h3></div>
