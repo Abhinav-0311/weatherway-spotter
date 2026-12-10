@@ -31,7 +31,7 @@ export function useAppearance() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191B15' : '#F1EFE7')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191719' : '#F1F1F1')
   }, [theme])
 
   function selectAppearance(value: Appearance) {
@@ -50,17 +50,17 @@ export const forecastColors = ['#E9BC72', '#DD874A', '#C14D3D', '#922C39'] as co
 
 export const mapPalettes = {
   light: {
-    ground: '#EDEADF', residential: '#E8E3D8', land: '#E1E4D4', park: '#D7E0CA', water: '#D1D8CC',
-    building: '#DDD7C9', road: '#F9F6EE', roadCase: '#D0CABD', boundary: '#B2AB9B',
-    label: '#645F54', majorLabel: '#4B4A3E', halo: '#F3F0E6',
-    selected: '#245540', alternate: '#6C6053', unknown: '#625D50',
-    risk: ['#216448', '#795910', '#A34416', '#AC283A', '#76182D'],
+    ground: '#EAEAEA', residential: '#E5E3E4', land: '#DFDFDF', park: '#D6D6D6', water: '#C8C6C7',
+    building: '#D9D7D8', road: '#FAFAFA', roadCase: '#CECCCD', boundary: '#A7A3A5',
+    label: '#5F5B5D', majorLabel: '#464244', halo: '#F4F4F4',
+    selected: '#77365F', alternate: '#585456', unknown: '#6C6268',
+    risk: ['#545053', '#7C5512', '#A34416', '#AA3025', '#741D29'],
   },
   dark: {
-    ground: '#24271F', residential: '#2B2D23', land: '#293023', park: '#313B2A', water: '#343B32',
-    building: '#383A2C', road: '#45473A', roadCase: '#303228', boundary: '#676858',
-    label: '#B3AE9B', majorLabel: '#D1CBB5', halo: '#21241C',
-    selected: '#C4DDA2', alternate: '#C4B59D', unknown: '#C2B9A3',
-    risk: ['#9BD3A0', '#F1C376', '#FFA274', '#F9928E', '#F5ADBC'],
+    ground: '#242224', residential: '#2C292B', land: '#2B292A', park: '#343133', water: '#161516',
+    building: '#383537', road: '#454144', roadCase: '#302D2F', boundary: '#676265',
+    label: '#B9B3B6', majorLabel: '#D9D3D7', halo: '#211F21',
+    selected: '#EDB1D8', alternate: '#C2B9BE', unknown: '#AEA0A9',
+    risk: ['#C4BEC1', '#F1C376', '#FFA274', '#FB8C7C', '#FFA3A6'],
   },
 }

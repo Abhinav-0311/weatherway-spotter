@@ -7,45 +7,45 @@
   font-synthesis: none;
   font-size: 15px;
   color-scheme: light;
-  --canvas: #F1EFE7;
-  --paper: #FEFCF5;
-  --field: #F4F0E6;
-  --soft: #E9EDDF;
-  --line: #DCD7C7;
-  --ink: #282A21;
-  --muted: #5E5B4C;
-  --accent: #294D3B;
-  --accent-ink: #2D503D;
-  --accent-hover: #20402F;
-  --on-accent: #FFFCF1;
-  --focus: #446348;
-  --focus-shadow: #44634836;
-  --alert-soft: #F7E8E3;
-  --alert-ink: #802C37;
-  --map-ground: #EDEADF;
-  --shadow-subtle: #3D33231A;
-  --shadow-overlay: #3D33232B;
+  --canvas: #F1F1F1;
+  --paper: #FCFCFC;
+  --field: #F4F2F3;
+  --soft: #F1E7EE;
+  --line: #DFDBDE;
+  --ink: #262326;
+  --muted: #655D62;
+  --accent: #77365F;
+  --accent-ink: #713358;
+  --accent-hover: #61284D;
+  --on-accent: #FFFFFF;
+  --focus: #914876;
+  --focus-shadow: #91487636;
+  --alert-soft: #F8E9E8;
+  --alert-ink: #83282D;
+  --map-ground: #EAEAEA;
+  --shadow-subtle: #261D251A;
+  --shadow-overlay: #261D252B;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #191B15;
-  --paper: #24271E;
-  --field: #2B2E23;
-  --soft: #313928;
-  --line: #414537;
-  --ink: #F1EEE2;
-  --muted: #BEB9A6;
-  --accent: #C3D9A4;
-  --accent-ink: #CCDEB4;
-  --accent-hover: #D2E4B8;
-  --on-accent: #252F1E;
-  --focus: #C6DDA9;
-  --focus-shadow: #C6DDA936;
-  --alert-soft: #3C2B2A;
-  --alert-ink: #F0A9B0;
-  --map-ground: #24271F;
-  --shadow-subtle: #100F0A50;
-  --shadow-overlay: #100F0A80;
+  --canvas: #191719;
+  --paper: #242124;
+  --field: #2E292D;
+  --soft: #3A2A36;
+  --line: #463E44;
+  --ink: #F3EFF2;
+  --muted: #C1B8BF;
+  --accent: #EDB1D8;
+  --accent-ink: #F0BDDE;
+  --accent-hover: #F5C3E3;
+  --on-accent: #352032;
+  --focus: #F0BDDE;
+  --focus-shadow: #F0BDDE36;
+  --alert-soft: #3D282B;
+  --alert-ink: #FFA3A6;
+  --map-ground: #242224;
+  --shadow-subtle: #100D1050;
+  --shadow-overlay: #100D1080;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
@@ -80,8 +80,9 @@ form label small { color: var(--muted); font-size: 10px; font-weight: 500; margi
 .control:focus-within { border-color: var(--focus); outline: 2px solid var(--focus-shadow); }
 .control input { min-width: 0; flex: 1; width: 100%; outline: none; background: transparent; border: 0; min-height: 34px; color: var(--ink); font-size: 12px; font-weight: 600; }
 .control input:focus-visible { outline: none; }
-.control input[type="number"] { appearance: textfield; }
-.control input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+.control input[type="number"] { appearance: textfield; padding-inline: 0; font-variant-numeric: tabular-nums; }
+.control input[type="number"]::-webkit-inner-spin-button,
+.control input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .origin-dot { display: block; width: 10px; height: 10px; flex: 0 0 10px; margin-left: 2px; border: 2px solid var(--accent-ink); border-radius: 50%; }
 .swap { position: absolute; right: 8px; top: 45%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--accent-ink); box-shadow: 0 1px 4px var(--shadow-subtle); }
 .swap:hover { background: var(--soft); }
@@ -222,7 +223,7 @@ footer { padding: 11px 1px 12px; display: flex; justify-content: space-between; 
 @media (max-width: 360px) {
   .masthead { gap: 7px; }
   .brand-mark { width: 30px; height: 30px; }
-  .field-pair { grid-template-columns: minmax(0, 1fr) 88px; }
+  .field-pair { grid-template-columns: minmax(0, 1fr) 96px; }
   .source-full { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
   .source-compact { display: inline; }
 }
