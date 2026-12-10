@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDownUp, ArrowRight, CalendarClock, ChevronDown, CloudSun, Compass, FlaskConical,
-  Layers2, MapPin, Navigation, RotateCcw, Route as RouteIcon, Wind, X,
+  Layers2, MapPin, Monitor, Moon, Navigation, OctagonMinus, RotateCcw, Sun, Wind, X,
 } from 'lucide-react'
 import RouteMap from './RouteMap'
-import { duration, localInput, riskColors, riskNames, routeColors, timeLabel, type Route, type TripPlan } from './types'
+import { forecastColors, mapPalettes, useAppearance, type Appearance } from './appearance'
+import { duration, localInput, riskNames, timeLabel, type Route, type TripPlan } from './types'
 import './styles.css'
 
 const EXAMPLE = {
@@ -23,6 +24,9 @@ function riskText(route: Route) {
 }
 
 function App() {
+  const { appearance, theme, selectAppearance } = useAppearance()
+  const AppearanceIcon = appearance === 'system' ? Monitor : theme === 'dark' ? Moon : Sun
+  const riskColors = mapPalettes[theme].risk
   const [form, setForm] = useState(EXAMPLE)
   const [plan, setPlan] = useState<TripPlan | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -95,7 +99,22 @@ function App() {
           <span>Weatherway</span>
         </a>
         <span className="header-product">Truck route planner</span>
-        {plan && <span className="data-source"><span />{plan.demo ? 'Example data' : 'Live forecast'}</span>}
+        <div className="header-tools">
+          {plan && <span className="data-source">
+            <i aria-hidden="true" />
+            <span className="source-full">{plan.demo ? 'Example data' : 'Live forecast'}</span>
+            <span className="source-compact" aria-hidden="true">{plan.demo ? 'Example' : 'Live'}</span>
+          </span>}
+          <label className="appearance">
+            <AppearanceIcon size={15} aria-hidden="true" />
+            <select aria-label="Appearance" value={appearance} onChange={(event) => selectAppearance(event.target.value as Appearance)}>
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+            <ChevronDown size={12} aria-hidden="true" />
+          </label>
+        </div>
       </header>
 
       <main className="workspace">
@@ -171,8 +190,8 @@ function App() {
                   {plan.routes.map((option) => (
                     <li key={option.id}>
                       <button type="button" className="route-row" aria-pressed={option.id === selected} onClick={() => selectRoute(option.id)}>
-                        <span className="route-chip" style={{ '--route-color': routeColors[Number(option.id)] } as React.CSSProperties}><RouteIcon size={16} /></span>
-                        <span className="route-copy"><strong>{option.name}</strong><small>{riskText(option)}</small></span>
+                        <span className="route-chip" aria-hidden="true">{String.fromCharCode(65 + Number(option.id))}</span>
+                        <span className="route-copy"><strong>{option.name}</strong><small className={option.riskMiles[4] ? 'no-travel' : undefined}>{Boolean(option.riskMiles[4]) && <OctagonMinus size={11} aria-hidden="true" />}{riskText(option)}</small></span>
                         <span className="route-time"><strong>{duration(option.seconds)}</strong><small>{Math.round(option.miles)} mi</small></span>
                       </button>
                     </li>
@@ -195,7 +214,7 @@ function App() {
         </aside>
 
         <section className="map-panel" aria-label="Trip map and hourly forecast">
-          <RouteMap plan={plan} selected={selected} hour={hour} showHeat={showHeat} pointIndex={pointIndex} onRoute={selectRoute} onPoint={setPointIndex} />
+          <RouteMap plan={plan} selected={selected} hour={hour} showHeat={showHeat} pointIndex={pointIndex} theme={theme} onRoute={selectRoute} onPoint={setPointIndex} />
           <div className="map-caption">
             <div className="map-caption-icon"><MapPin size={17} /></div>
             <div><span>Trip corridor</span><strong>{plan ? <>{plan.origin} <ArrowRight size={13} /> {plan.destination}</> : 'Choose a trip'}</strong></div>
@@ -207,7 +226,8 @@ function App() {
               <button type="button" aria-label="Close checkpoint" onClick={() => setPointIndex(null)}><X size={17} /></button>
             </div>
             <div className="point-risk" style={{ color: point.risk === null ? undefined : riskColors[point.risk] }}>
-              <strong>{point.risk === null ? 'Unknown' : riskNames[point.risk]}</strong> · {point.reason}
+              {point.risk === 4 && <OctagonMinus size={14} aria-hidden="true" />}
+              <span><strong>{point.risk === null ? 'Unknown' : riskNames[point.risk]}</strong> · {point.reason}</span>
             </div>
             {point.weather && <dl className="weather-values">
               {['Wind', 'Rain', 'Snow'].map((label, index) => {
@@ -227,7 +247,12 @@ function App() {
               <input type="range" min="0" max="48" step="1" value={hour} disabled={!plan || !showHeat} onChange={(event) => setHour(Number(event.target.value))} aria-label="Forecast hours after departure" aria-valuetext={`${hour} hours after departure`} style={{ '--progress': `${hour / 48 * 100}%` } as React.CSSProperties} />
               <div><span>Departure</span><output>{hour === 0 ? '0 h' : `+${hour} h`}</output><span>+48 h</span></div>
             </div>
-            <ul className="legend" aria-label="Checkpoint risk scale">{riskNames.map((risk, index) => <li key={risk}><i style={{ background: riskColors[index] }} />{risk}</li>)}</ul>
+            {showHeat && <div className="heat-scale" aria-label="Forecast intensity, lower to higher">
+              <span>Lower</span><i style={{ '--heat-gradient': `linear-gradient(90deg, ${forecastColors.join(', ')})` } as React.CSSProperties} /><span>Higher</span>
+            </div>}
+            <ul className="legend" aria-label="Checkpoint risk scale">{riskNames.map((risk, index) => <li key={risk}>
+              {index === 4 ? <OctagonMinus size={11} style={{ color: riskColors[index] }} aria-hidden="true" /> : <i style={{ background: riskColors[index] }} />}{risk}
+            </li>)}</ul>
           </section>
         </section>
       </main>

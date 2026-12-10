@@ -34,8 +34,6 @@ export type TripPlan = {
 }
 
 export const riskNames = ['Low', 'Moderate', 'High', 'Severe', 'No Travel']
-export const riskColors = ['#2a876e', '#8a691d', '#b45521', '#b33436', '#702343']
-export const routeColors = ['#426b95', '#187861', '#72578a']
 
 export function timeLabel(date: string | Date, zone?: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone, timeZoneName: 'short' }).format(new Date(date))

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl, { LngLatBounds, type GeoJSONSource, type Map as MapInstance } from 'maplibre-gl'
 import { LocateFixed, Minus, Plus } from 'lucide-react'
-import { riskColors, routeColors, type TripPlan } from './types'
+import { forecastColors, mapPalettes, type Theme } from './appearance'
+import { basemapUrl, recolorBasemap, themedStyle } from './basemap'
+import type { TripPlan } from './types'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 type Props = {
@@ -10,13 +12,15 @@ type Props = {
   hour: number
   showHeat: boolean
   pointIndex: number | null
+  theme: Theme
   onRoute: (id: string) => void
   onPoint: (index: number) => void
 }
 
 const empty = { type: 'FeatureCollection', features: [] } as const
-const baseStyle = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 const sources = ['forecast', 'routes', 'points', 'focus'] as const
+const routePatterns = [[1, 0], [2.8, 1.5], [.15, 1.65]]
+const routeLayers = routePatterns.map((_, index) => `route-line-${index}`)
 
 function fit(map: MapInstance, plan: TripPlan | null) {
   if (!plan) return
@@ -32,10 +36,11 @@ function fit(map: MapInstance, plan: TripPlan | null) {
 }
 
 export default function RouteMap(props: Props) {
-  const { plan, selected, hour, showHeat, pointIndex } = props
+  const { plan, selected, hour, showHeat, pointIndex, theme } = props
   const surface = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapInstance | null>(null)
   const handlers = useRef(props)
+  const basemapLayers = useRef<string[]>([])
   const [ready, setReady] = useState(false)
   const [mapError, setMapError] = useState('')
   handlers.current = props
@@ -46,7 +51,6 @@ export default function RouteMap(props: Props) {
     try {
       map = new maplibregl.Map({
         container: surface.current,
-        style: baseStyle,
         center: [-106.72, 39.73],
         zoom: 6.2,
         maxZoom: 17,
@@ -70,14 +74,17 @@ export default function RouteMap(props: Props) {
       setMapError('Basemap unavailable. Route and weather layers are still available.')
       map.setStyle({
         version: 8, sources: {}, layers: [{
-          id: 'background', type: 'background', paint: { 'background-color': '#e9eee7' },
+          id: 'background', type: 'background', paint: { 'background-color': mapPalettes[handlers.current.theme].ground },
         }],
       })
     }
     const styleTimeout = window.setTimeout(useFallback, 9000)
     map.on('error', useFallback)
     map.on('style.load', () => {
+      if (initialized) return
       initialized = true
+      basemapLayers.current = map.getStyle().layers.map((layer) => layer.id)
+      const palette = mapPalettes[handlers.current.theme]
       window.clearTimeout(styleTimeout)
       for (const id of sources) map.addSource(id, { type: 'geojson', data: { ...empty, features: [] } })
       map.addLayer({
@@ -87,43 +94,55 @@ export default function RouteMap(props: Props) {
           'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 17, 7, 30, 10, 49, 14, 68],
           'heatmap-opacity': 0.68,
           'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
-            0, 'rgba(16,129,100,0)', .15, 'rgba(80,163,125,0.37)', .35, '#dfce71',
-            .56, '#e6a258', .76, '#ce635a', 1, '#862e50'],
+            0, 'rgba(233,188,114,0)', .14, 'rgba(233,188,114,0.25)', .35, forecastColors[0],
+            .56, forecastColors[1], .76, forecastColors[2], 1, forecastColors[3]],
         },
       })
       map.addLayer({
         id: 'route-halo', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'active'], 8, 5], 'line-opacity': .84 },
+        paint: { 'line-color': palette.halo, 'line-width': ['case', ['get', 'active'], 7.5, 4.5], 'line-opacity': .84 },
       })
-      map.addLayer({
-        id: 'route-lines', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'active'], 4.6, 2.4],
-          'line-opacity': ['case', ['get', 'active'], 1, .72],
-        },
+      for (const [index, pattern] of routePatterns.entries()) {
+        map.addLayer({
+          id: routeLayers[index], type: 'line', source: 'routes',
+          filter: ['==', ['get', 'route'], String(index)],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'active'], 4.5, 2.7],
+            'line-dasharray': pattern,
+          },
+        })
+      }
+      if (map.getStyle().glyphs) map.addLayer({
+        id: 'route-labels', type: 'symbol', source: 'routes',
+        layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'letter'], 'text-font': ['Open Sans Bold'], 'text-size': 13, 'text-offset': [0, -1], 'text-rotation-alignment': 'viewport' },
+        paint: { 'text-color': ['get', 'color'], 'text-halo-color': palette.halo, 'text-halo-width': 2.5 },
       })
       map.addLayer({
         id: 'points', type: 'circle', source: 'points', paint: {
-          'circle-color': ['get', 'color'], 'circle-radius': ['case', ['get', 'active'], 5.1, 3],
-          'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5,
+          'circle-color': ['get', 'color'], 'circle-radius': ['case', ['get', 'stop'], 6, ['get', 'active'], 5.1, 3],
+          'circle-stroke-color': palette.halo, 'circle-stroke-width': ['case', ['get', 'stop'], 2.5, 1.5],
           'circle-opacity': ['case', ['get', 'active'], 1, .8],
         },
       })
       map.addLayer({
         id: 'focus', type: 'circle', source: 'focus', paint: {
           'circle-color': 'rgba(255,255,255,0)',
-          'circle-stroke-width': 2.6, 'circle-radius': 10, 'circle-stroke-color': '#183e33',
+          'circle-stroke-width': 2.6, 'circle-radius': 10, 'circle-stroke-color': palette.selected,
         },
       })
       setReady(true)
     })
     map.on('click', (event) => {
       if (!initialized) return
-      const feature = map.queryRenderedFeatures(event.point, { layers: ['points', 'route-lines'] })[0]
+      const feature = map.queryRenderedFeatures(event.point, { layers: ['points', ...routeLayers] })[0]
       if (!feature?.properties) return
       const { route, index } = feature.properties
       handlers.current.onRoute(String(route))
       if (feature.layer.id === 'points') handlers.current.onPoint(Number(index))
+    })
+    map.setStyle(basemapUrl, {
+      transformStyle: (_, nextStyle) => themedStyle(nextStyle, handlers.current.theme),
     })
     return () => {
       observer.disconnect()
@@ -139,24 +158,36 @@ export default function RouteMap(props: Props) {
   }, [plan, ready])
 
   useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    const palette = mapPalettes[theme]
+    recolorBasemap(map, basemapLayers.current, theme)
+    map.setPaintProperty('route-halo', 'line-color', palette.halo)
+    map.setPaintProperty('points', 'circle-stroke-color', palette.halo)
+    map.setPaintProperty('focus', 'circle-stroke-color', palette.selected)
+    if (map.getLayer('route-labels')) map.setPaintProperty('route-labels', 'text-halo-color', palette.halo)
+  }, [ready, theme])
+
+  useEffect(() => {
     if (!ready || !mapRef.current) return
     const map = mapRef.current
+    const palette = mapPalettes[theme]
     const routes = (plan?.routes ?? []).slice().sort((a, b) => Number(a.id === selected) - Number(b.id === selected))
     ;(map.getSource('routes') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: routes.map((route) => ({
         type: 'Feature', geometry: { type: 'LineString', coordinates: route.line },
-        properties: { route: route.id, active: route.id === selected, color: routeColors[Number(route.id)] },
+        properties: { route: route.id, letter: String.fromCharCode(65 + Number(route.id)), active: route.id === selected, color: route.id === selected ? palette.selected : palette.alternate },
       })),
     })
     ;(map.getSource('points') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: routes.flatMap((route) => route.checkpoints.map((point, index) => ({
         type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: point.position },
-        properties: { route: route.id, index, active: route.id === selected, color: point.risk === null ? '#657875' : riskColors[point.risk] },
+        properties: { route: route.id, index, active: route.id === selected, stop: point.risk === 4, color: point.risk === null ? palette.unknown : palette.risk[point.risk] },
       }))),
     })
-  }, [plan, selected, ready])
+  }, [plan, selected, ready, theme])
 
   useEffect(() => {
     if (!ready || !mapRef.current) return
